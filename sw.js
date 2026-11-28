@@ -29,7 +29,7 @@ self.addEventListener("push", function(event){
 
     // App ouverte et visible : pas de doublon, sauf pour les mentions
     const visible = clients.some(function(c){ return c.visibilityState === "visible" && c.focused; });
-    if(visible && type !== "mention") return;
+    const quiet = visible && type !== "mention";
 
     await self.registration.showNotification(data.title || "Bloop", {
       body: data.body || "",
@@ -39,6 +39,7 @@ self.addEventListener("push", function(event){
       renotify: !!data.tag,                  // fait quand même vibrer / sonner à chaque nouveau message
       requireInteraction: type === "mention",// une mention reste affichée jusqu'au clic
       timestamp: Date.now(),
+      silent: quiet,
       vibrate: type === "mention" ? [120, 60, 120, 60, 200] : [80, 40, 80],
       data: { url: data.url || "/", type: type },
       actions: [
@@ -46,6 +47,7 @@ self.addEventListener("push", function(event){
         { action: "close", title: "Ignorer" }
       ]
     });
+    if(quiet){ await new Promise(function(r){ setTimeout(r, 2500); }); const l = await self.registration.getNotifications(data.tag ? {tag: data.tag} : {}); const n = l[l.length - 1]; if(n) n.close(); }
   })());
 });
 
@@ -77,3 +79,4 @@ self.addEventListener("pushsubscriptionchange", function(event){
     }catch(e){ /* l'app se réabonnera à sa prochaine ouverture */ }
   })());
 });
+       
